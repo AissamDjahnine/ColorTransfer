@@ -1,0 +1,39 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "colortransfer"
+version = "0.1.0"
+description = "Color transfer demo in correlated RGB color space."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy>=1.26",
+  "opencv-python>=4.10",
+  "matplotlib>=3.9",
+]
+
+[project.scripts]
+color-transfer = "color_transfer_demo:main"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+]
+
+[tool.hatch.build.targets.wheel]
+include = [
+  "color_transfer_demo.py",
+]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "color_transfer_demo.py",
+  "README.md",
+  "pyproject.toml",
+  "tests/**",
+]
+
+[tool.uv]
+package = true

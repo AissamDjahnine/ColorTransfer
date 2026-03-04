@@ -1,60 +1,125 @@
-# Color Transfer <img src="https://github.com/AissamDjahnine/Search-Algorithms-in-AI/blob/master/files./Matlab_Logo.png" width="25">
-Color Transfer between Images in a correlated colour space ( RGB ) in Matlab (python code is available)
+# Color Transfer (Correlated RGB Space)
 
-## Getting Started & Prerequisites :
+Color transfer between two images using covariance alignment in correlated RGB space.
 
-**Matlab Versions and Libraries :** 
+This repository contains:
+- MATLAB implementation: `Color_Transfer_CCS.m`, `ColorTransferDemo.m`
+- Python notebook: `Colortransfer.ipynb`
+- Python CLI demo: `color_transfer_demo.py`
+- Example images: `files.`
+- Report: `Djahnine_Aissam_Color_Transfer_in_Correlated_color_space.pdf`
 
-* You need a MATLAB license and an install of MATLAB (No Matlab toolboxes should be required for this program). 
-           
-## Execution & tests
+## What the algorithm does
 
-* The main program **ColorTransferDemo** uses :
+Given a `source` and `target` image, the method:
+1. Computes channel means and covariance matrices.
+2. Uses SVD to decorrelate/re-correlate color distributions.
+3. Applies translation + rotation + scaling transforms.
+4. Produces a source-shaped output with target-like color statistics.
 
-           function est_im = Color_Transfer_CCS(source,target)
+## Python Setup (uv)
 
-**Arguments :**
+From the repo root:
 
-- Source Image
+```bash
+cd /Users/aissam/ColorTransfer
+uv sync
+```
 
-- Target Image
+This creates `.venv` and installs required runtime dependencies.
 
-**Output :**
+## Run the Python Demo
 
-- Result Image
+### 1) Batch mode on bundled examples
 
-**Test folders :**
+```bash
+uv run color-transfer --save outputs
+```
 
-* Uses some examples files in Example folders : 
+This processes:
+- `files./source.jpg` + `files./target.jpg`
+- `files./source_1.jpg` + `files./target_1.jpg`
+- `files./source_2.jpg` + `files./target_2.jpg`
+- `files./source_3.jpg` + `files./target_3.jpg`
 
-           Im_target = imread('Example1/target.jpg');
-           Im_source = imread('Example1/source.jpg');
-                      
-## Test & Results :
+and writes:
+- `outputs/result.jpg`
+- `outputs/result_1.jpg`
+- `outputs/result_2.jpg`
+- `outputs/result_3.jpg`
 
-**FLower color Transfer :**
+### 2) Single-pair mode (your own files)
 
-Target         |  Source          |      Result        
-:-------------:|:----------------:|:-------------------:
-<img src="https://github.com/AissamDjahnine/ColorTransfer/blob/master/files./target.jpg" width="250"> |  <img src="https://github.com/AissamDjahnine/ColorTransfer/blob/master/files./source.jpg" width="250"> | <img src="https://github.com/AissamDjahnine/ColorTransfer/blob/master/files./result.jpg" width="250">
+```bash
+uv run color-transfer --source /path/to/source.jpg --target /path/to/target.jpg --save outputs
+```
 
-**Autumn House color Transfer :**
+### 3) Preview window and preview-grid export
 
-Target         |  Source          |      Result        
-:-------------:|:----------------:|:-------------------:
-<img src="https://github.com/AissamDjahnine/ColorTransfer/blob/master/files./target_1.jpg" width="250"> |  <img src="https://github.com/AissamDjahnine/ColorTransfer/blob/master/files./source_1.jpg" width="250"> | <img src="https://github.com/AissamDjahnine/ColorTransfer/blob/master/files./result_1.jpg" width="250">
+```bash
+uv run color-transfer --save outputs --show
+uv run color-transfer --save outputs --save-preview-grid previews
+```
 
-**Autumn-spring color Transfer :**
+`--save-preview-grid` writes side-by-side comparison images (`preview*.jpg`).
 
-Target         |  Source          |      Result        
-:-------------:|:----------------:|:-------------------:
-<img src="https://github.com/AissamDjahnine/ColorTransfer/blob/master/files./target_2.jpg" width="250"> |  <img src="https://github.com/AissamDjahnine/ColorTransfer/blob/master/files./source_2.jpg" width="250" height="250"> | <img src="https://github.com/AissamDjahnine/ColorTransfer/blob/master/files./result_2.jpg" width="250">
+## CLI Options
 
-**Joy Garden color Transfer :**
+```bash
+uv run color-transfer --help
+```
 
-Target         |  Source          |      Result        
-:-------------:|:----------------:|:-------------------:
-<img src="https://github.com/AissamDjahnine/ColorTransfer/blob/master/files./target_3.jpg" width="250"> |  <img src="https://github.com/AissamDjahnine/ColorTransfer/blob/master/files./source_3.jpg" width="250"> | <img src="https://github.com/AissamDjahnine/ColorTransfer/blob/master/files./result_3.jpg" width="250">
-## Documentation & ressources : 
+Important options:
+- `--source`, `--target`: process one pair explicitly
+- `--pairs`: number of indexed pairs in `--base-dir` (batch mode)
+- `--save` / `--save-dir`: output directory for result images
+- `--show`: OpenCV display windows
+- `--save-preview-grid`: save source/target/result side-by-side grids
+- `--postprocess {minmax,clip,percentile}`: output scaling mode
+- `--percentile-low`, `--percentile-high`: percentile bounds for percentile mode
+- `--eps`: eigenvalue regularization epsilon (stability for low-variance targets)
+- `--metrics-file`: write run metrics to `.json` or `.csv`
 
-- You can find the article supporting this work in files : [Color Transfer By Aissam Djahnine](https://github.com/AissamDjahnine/ColorTransfer/blob/master/Djahnine_Aissam_Color_Transfer_in_Correlated_color_space.pdf) explaining the color transfer algorithm.
+## Metrics Output
+
+Example:
+
+```bash
+uv run color-transfer --save outputs --metrics-file outputs/metrics.csv
+uv run color-transfer --save outputs --metrics-file outputs/metrics.json
+```
+
+Metrics include per-pair runtime, source/target dimensions, and per-channel mean/std for source, target, and result.
+
+## Testing
+
+Install dev dependencies and run tests:
+
+```bash
+uv sync --group dev
+uv run --group dev pytest
+```
+
+Current tests cover:
+- shape/type invariants
+- deterministic behavior for same inputs
+- no crash on mismatched image sizes and degenerate targets
+
+## MATLAB Usage
+
+Main function:
+
+```matlab
+function est_im = Color_Transfer_CCS(source, target)
+```
+
+Demo script:
+
+```matlab
+ColorTransferDemo
+```
+
+## Reference
+
+Algorithm write-up:
+`Djahnine_Aissam_Color_Transfer_in_Correlated_color_space.pdf`
