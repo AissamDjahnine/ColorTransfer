@@ -56,6 +56,33 @@ def color_transfer_ccs(source: np.ndarray, target: np.ndarray, eps: float = 1e-6
     return np.reshape(rgb_e.T, source.shape)
 
 
+def histogram_match_channel(source_channel: np.ndarray, target_channel: np.ndarray) -> np.ndarray:
+    """Match one channel histogram using cumulative distribution mapping."""
+    _s_values, bin_idx, s_counts = np.unique(source_channel, return_inverse=True, return_counts=True)
+    t_values, t_counts = np.unique(target_channel, return_counts=True)
+
+    s_quantiles = np.cumsum(s_counts).astype(np.float64)
+    s_quantiles /= s_quantiles[-1]
+    t_quantiles = np.cumsum(t_counts).astype(np.float64)
+    t_quantiles /= t_quantiles[-1]
+
+    mapped_values = np.interp(s_quantiles, t_quantiles, t_values)
+    return mapped_values[bin_idx].reshape(source_channel.shape)
+
+
+def color_transfer_histogram(source: np.ndarray, target: np.ndarray) -> np.ndarray:
+    """Per-channel histogram matching baseline."""
+    if source.ndim != 3 or target.ndim != 3 or source.shape[2] != 3 or target.shape[2] != 3:
+        raise ValueError("source and target must be HxWx3 images")
+
+    source_u8 = source.astype(np.uint8)
+    target_u8 = target.astype(np.uint8)
+    matched = np.empty_like(source_u8, dtype=np.float64)
+    for ch in range(3):
+        matched[..., ch] = histogram_match_channel(source_u8[..., ch], target_u8[..., ch])
+    return matched
+
+
 def postprocess_to_uint8(
     image: np.ndarray,
     mode: str = "minmax",
@@ -119,6 +146,12 @@ def image_channel_stats(image: np.ndarray, prefix: str) -> dict[str, float]:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Color transfer demo runner.")
+    parser.add_argument(
+        "--method",
+        choices=["ccs", "histogram"],
+        default="ccs",
+        help="Color transfer method: correlated color space (ccs) or per-channel histogram matching.",
+    )
     parser.add_argument(
         "--base-dir",
         type=Path,
@@ -247,7 +280,10 @@ def main() -> None:
             raise FileNotFoundError(f"Missing input image(s): {source_path} or {target_path}")
 
         start = time.perf_counter()
-        result_float = color_transfer_ccs(source_image, target_image, eps=args.eps)
+        if args.method == "ccs":
+            result_float = color_transfer_ccs(source_image, target_image, eps=args.eps)
+        else:
+            result_float = color_transfer_histogram(source_image, target_image)
         runtime_ms = (time.perf_counter() - start) * 1000.0
 
         result_image = postprocess_to_uint8(
@@ -287,6 +323,7 @@ def main() -> None:
             "target_height": int(target_image.shape[0]),
             "target_width": int(target_image.shape[1]),
             "runtime_ms": round(runtime_ms, 4),
+            "method": args.method,
             "postprocess": args.postprocess,
             "eps": args.eps,
         }

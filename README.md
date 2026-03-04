@@ -63,6 +63,14 @@ uv run color-transfer --save outputs --save-preview-grid previews
 
 `--save-preview-grid` writes side-by-side comparison images (`preview*.jpg`).
 
+### 4) Histogram matching baseline (option 3)
+
+```bash
+uv run color-transfer --method histogram --postprocess clip --save outputs --save-preview-grid previews --metrics-file outputs/histogram_metrics.csv
+```
+
+Use `--method ccs` (default) to switch back to the correlated-color-space transform.
+
 ## CLI Options
 
 ```bash
@@ -70,6 +78,7 @@ uv run color-transfer --help
 ```
 
 Important options:
+- `--method {ccs,histogram}`: choose algorithm (default: `ccs`)
 - `--source`, `--target`: process one pair explicitly
 - `--pairs`: number of indexed pairs in `--base-dir` (batch mode)
 - `--save` / `--save-dir`: output directory for result images
