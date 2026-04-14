@@ -19,7 +19,7 @@ color-transfer = "color_transfer_demo:main"
 
 [dependency-groups]
 dev = [
-  "pytest>=8.3",
+  "pytest>=9.0.3",
 ]
 
 [tool.hatch.build.targets.wheel]
